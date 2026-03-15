@@ -1,0 +1,124 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.app { max-width: 420px; margin: 0 auto; padding: 1rem; font-family: var(--font-sans); color: var(--color-text-primary); }
+.header { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+.group-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+.stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem; }
+.stat-num { font-size: 20px; font-weight: 500; }
+.stat-lbl { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.member-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+.member-name { flex: 1; font-size: 14px; }
+.owe-badge { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 12px; }
+.owe-badge.owes { background: #FCEBEB; color: #A32D2D; }
+.owe-badge.owed { background: #EAF3DE; color: #27500A; }
+.owe-badge.settled { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.expense-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.ex-left { display: flex; gap: 10px; align-items: center; }
+.ex-icon { width: 32px; height: 32px; border-radius: var(--border-radius-md); display: flex; align-items: center; justify-content: center; font-size: 14px; background: var(--color-background-secondary); }
+.ex-name { font-size: 14px; }
+.ex-paid { font-size: 12px; color: var(--color-text-secondary); }
+.ex-amt { font-size: 15px; font-weight: 500; }
+.add-form { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 1rem; margin-top: 1.25rem; }
+.form-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.form-row input, .form-row select { flex: 1; font-size: 14px; padding: 8px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); outline: none; }
+.add-btn { width: 100%; padding: 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; font-size: 14px; font-weight: 500; }
+.add-btn:hover { background: #E6F1FB; border-color: #378ADD; color: #185FA5; }
+</style>
+<div class="app">
+  <div class="header">
+    <div style="width:36px;height:36px;border-radius:50%;background:#E6F1FB;display:flex;align-items:center;justify-content:center;font-size:16px;">👥</div>
+    <div>
+      <div style="font-size:16px;font-weight:500;">SplitEasy</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);">Lusaka Trip — 4 people</div>
+    </div>
+  </div>
+
+  <div class="group-summary">
+    <div class="stat"><div class="stat-num" id="total-spent">$0</div><div class="stat-lbl">Total spent</div></div>
+    <div class="stat"><div class="stat-num" id="your-share">$0</div><div class="stat-lbl">Your share</div></div>
+  </div>
+
+  <div class="section-title">Who owes what</div>
+  <div id="members-list" style="margin-bottom:1.25rem;"></div>
+
+  <div class="section-title">Expenses</div>
+  <div id="expense-list"></div>
+
+  <div class="add-form">
+    <div style="font-size:13px;font-weight:500;color:var(--color-text-secondary);margin-bottom:10px;">Add expense</div>
+    <div class="form-row">
+      <input id="ex-name" placeholder="What for?" />
+      <input id="ex-amt" type="number" placeholder="$0" style="max-width:90px;" />
+    </div>
+    <div class="form-row">
+      <select id="ex-paid">
+        <option value="0">Paid by: You</option>
+        <option value="1">Paid by: Chanda</option>
+        <option value="2">Paid by: Mwila</option>
+        <option value="3">Paid by: Bwalya</option>
+      </select>
+    </div>
+    <button class="add-btn" onclick="addExpense()">Add expense</button>
+  </div>
+</div>
+<script>
+const members = [
+  { name: 'You', initials: 'ME', color: '#E6F1FB', tcolor: '#0C447C', paid: 0 },
+  { name: 'Chanda', initials: 'CH', color: '#EAF3DE', tcolor: '#27500A', paid: 0 },
+  { name: 'Mwila', initials: 'MW', color: '#FAEEDA', tcolor: '#633806', paid: 0 },
+  { name: 'Bwalya', initials: 'BW', color: '#FBEAF0', tcolor: '#72243E', paid: 0 },
+];
+const expenses = [
+  { name: 'Hotel', amount: 120, paidBy: 0, icon: '🏨' },
+  { name: 'Dinner', amount: 64, paidBy: 1, icon: '🍽️' },
+  { name: 'Fuel', amount: 40, paidBy: 2, icon: '⛽' },
+];
+
+function recalc() {
+  members.forEach(m => m.paid = 0);
+  expenses.forEach(e => members[e.paidBy].paid += e.amount);
+  const total = expenses.reduce((s, e) => s + e.amount, 0);
+  const share = total / members.length;
+  document.getElementById('total-spent').textContent = '$' + total.toFixed(2);
+  document.getElementById('your-share').textContent = '$' + share.toFixed(2);
+  renderMembers(share);
+  renderExpenses();
+}
+
+function renderMembers(share) {
+  const el = document.getElementById('members-list');
+  el.innerHTML = '';
+  members.forEach(m => {
+    const diff = m.paid - share;
+    let badge, cls;
+    if (Math.abs(diff) < 0.01) { badge = 'Settled'; cls = 'settled'; }
+    else if (diff > 0) { badge = `Gets back $${diff.toFixed(2)}`; cls = 'owed'; }
+    else { badge = `Owes $${Math.abs(diff).toFixed(2)}`; cls = 'owes'; }
+    el.innerHTML += `<div class="member-row"><div class="avatar" style="background:${m.color};color:${m.tcolor};">${m.initials}</div><div class="member-name">${m.name}</div><div class="owe-badge ${cls}">${badge}</div></div>`;
+  });
+}
+
+function renderExpenses() {
+  const el = document.getElementById('expense-list');
+  el.innerHTML = '';
+  expenses.forEach(e => {
+    el.innerHTML += `<div class="expense-item"><div class="ex-left"><div class="ex-icon">${e.icon}</div><div><div class="ex-name">${e.name}</div><div class="ex-paid">Paid by ${members[e.paidBy].name}</div></div></div><div class="ex-amt">$${e.amount.toFixed(2)}</div></div>`;
+  });
+}
+
+function addExpense() {
+  const name = document.getElementById('ex-name').value.trim();
+  const amt = parseFloat(document.getElementById('ex-amt').value);
+  const paidBy = parseInt(document.getElementById('ex-paid').value);
+  if (!name || isNaN(amt) || amt <= 0) return;
+  expenses.push({ name, amount: amt, paidBy, icon: '💳' });
+  document.getElementById('ex-name').value = '';
+  document.getElementById('ex-amt').value = '';
+  recalc();
+}
+
+recalc();
+</script>
